@@ -1,36 +1,79 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
   <title>Qualidade do Ar</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 1em;
+      margin: 0;
+    }
+    .aqi-box {
+      border-radius: 1em;
+      padding: 1em;
+      color: white;
+      font-size: 2em;
+      font-weight: bold;
+    }
+    .info {
+      margin-top: 1em;
+      font-size: 1em;
+    }
+    .label {
+      font-size: 0.8em;
+      opacity: 0.8;
+    }
+  </style>
 </head>
 <body>
+  <h2>Qualidade do Ar</h2>
+  <div id="aqiBox" class="aqi-box">Carregando...</div>
+  <div class="info">
+    <div>PM2.5: <span id="pm25">-</span></div>
+    <div>PM10: <span id="pm10">-</span></div>
+    <div>O₃: <span id="o3">-</span></div>
+    <div class="label" id="updated">Atualizado em: -</div>
+  </div>
 
-  <h2>Qualidade do Ar em Ciudad Del Este</h2>
-  <span id="city-aqi-container"></span>
+  <script>
+    const token = "20fcb9bd1a62e6f9d3d10f1a052bb7401f689cde"; // Substitua pelo seu token
+    const station = "507970"; // Ex: "here" ou código da estação
 
-  <script type="text/javascript" charset="utf-8">  
-    (function(w, d, t, f) {  
-      w[f] = w[f] || function(c, k, n) {  
-        s = w[f], k = s['k'] = (s['k'] || (k ? ('&k=' + k) : ''));  
-        s['c'] = c = (c instanceof Array) ? c : [c];  
-        s['n'] = n = n || 0;  
-        L = d.createElement(t), e = d.getElementsByTagName(t)[0];  
-        L.async = 1;  
-        L.src = 'https://feed.aqicn.org/feed/' + (c[n].city) + '/' + (c[n].lang || '') + '/feed.v1.js?n=' + n + k;  
-        e.parentNode.insertBefore(L, e);  
-      };  
-    })(window, document, 'script', '_aqiFeed');  
+    fetch(`https://api.waqi.info/feed/A${station}/?token=${token}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data.status !== "ok") {
+          document.getElementById("aqiBox").textContent = "Erro";
+          return;
+        }
+
+        const aqi = data.data.aqi;
+        const iaqi = data.data.iaqi;
+
+        function getColor(aqi) {
+          if (aqi <= 50) return "#009966";
+          if (aqi <= 100) return "#ffde33";
+          if (aqi <= 150) return "#ff9933";
+          if (aqi <= 200) return "#cc0033";
+          if (aqi <= 300) return "#660099";
+          return "#7e0023";
+        }
+
+        document.getElementById("aqiBox").style.background = getColor(aqi);
+        document.getElementById("aqiBox").textContent = aqi;
+
+        document.getElementById("pm25").textContent = iaqi.pm25?.v ?? "-";
+        document.getElementById("pm10").textContent = iaqi.pm10?.v ?? "-";
+        document.getElementById("o3").textContent = iaqi.o3?.v ?? "-";
+        document.getElementById("updated").textContent = "Atualizado em: " + new Date(data.data.time.s).toLocaleString("pt-BR");
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById("aqiBox").textContent = "Erro";
+      });
   </script>
-
-  <script type="text/javascript" charset="utf-8">  
-    _aqiFeed({
-      container: "city-aqi-container",
-      city: "ciudade-del-este",
-      lang: "pt",
-      theme: "dark"
-    });
-  </script>
-
 </body>
 </html>
